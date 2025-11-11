@@ -8,6 +8,7 @@ import java.nio.channels.ReadableByteChannel;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.awt.Desktop;
 
 public class Main {
 
@@ -122,21 +123,34 @@ public class Main {
         }
 
         System.out.println("Скачивание завершено! Успешно: " + successCount + "/" + totalCount);
+
+        if (successCount > 0) {
+            String firstTrack = PATH_TO_MUSIC + "track_001.mp3";
+            playMusic(firstTrack);
+        }
     }
 
     private static boolean downloadSingleFile(String musicUrl, int fileNumber) {
         try {
-            String fileName = PATH_TO_MUSIC + String.format("track_%03d.mp3", fileNumber);
+            String extension = getExtensionFromUrl(musicUrl);
+            String fileName = PATH_TO_MUSIC + String.format("track_%03d%s", fileNumber, extension);
             downloadUsingNIO(musicUrl, fileName);
             System.out.println("Скачан [" + fileNumber + "]: " + getShortUrl(musicUrl));
-
-            Thread.sleep(500);
+            Thread.sleep(300);
             return true;
 
         } catch (Exception ex) {
             System.out.println("Ошибка [" + fileNumber + "]: " + ex.getMessage());
             return false;
         }
+    }
+
+    private static String getExtensionFromUrl(String url) {
+        int i = url.lastIndexOf('.');
+        if (i > 0 && i < url.length() - 1) {
+            return url.substring(i);
+        }
+        return ".mp3";
     }
 
     private static String getShortUrl(String url) {
@@ -154,4 +168,25 @@ public class Main {
         }
         byteChannel.close();
     }
+
+    private static void playMusic(String filePath) {
+        try {
+            File file = new File(filePath);
+            if (!file.exists()) {
+                System.out.println("Файл для воспроизведения не найден: " + filePath);
+                return;
+            }
+
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(file);
+                System.out.println("Воспроизведение: " + file.getName());
+            } else {
+                System.out.println("Автозапуск не поддерживается на этой системе.");
+            }
+        } catch (Exception ex) {
+            System.out.println("Ошибка при запуске плеера: " + ex.getMessage());
+        }
+    }
 }
+
+
